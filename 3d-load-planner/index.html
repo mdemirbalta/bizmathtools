@@ -1,1 +1,1885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BizMathTools — 3D CBM Calculator &amp; Multi-Vehicle Load Planner</title>
 
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-J1X4S4G2DT"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-J1X4S4G2DT');
+  </script>
+
+  <!-- Google AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5119687761259786"
+       crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 + OrbitControls + Loaders -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <!-- PDF.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    #viewport-container {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 1024px) {
+      #viewport-container {
+        height: 400px;
+      }
+    }
+
+    #viewport-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+
+    .tooltip-card {
+      position: absolute;
+      pointer-events: none;
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+      max-width: 240px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: none;
+    }
+
+    .tab-btn.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+
+    .vehicle-pill.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    input[type="range"] {
+      accent-color: #1d4ed8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center shrink-0 shadow-md">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">BizMathTools</h1>
+          <p class="text-[11px] text-slate-300 truncate" data-i18n="appSubtitle">3D CBM Calculator &amp; Multi-Vehicle Load Planner</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300 bg-emerald-950/70 border border-emerald-700/60 px-2.5 py-1 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span data-i18n="privacyShort">100% Client-Side • Files Never Leave Your Browser</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Notification Banner (No alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+
+    <!-- Top KPI Summary Bar -->
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" data-i18n="kpiTotalCbm">Total CBM</p>
+        <p id="kpi-cbm" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0.000 <span class="text-xs font-semibold text-slate-500">m³</span></p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" data-i18n="kpiTotalWeight">Total Weight</p>
+        <p id="kpi-weight" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0 <span class="text-xs font-semibold text-slate-500">kg</span></p>
+      </div>
+      <div class="bg-white rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-700" data-i18n="kpiVehicles">Required Vehicles / Containers</p>
+        <p id="kpi-vehicles" class="text-lg sm:text-xl font-extrabold text-blue-900 mt-1 truncate">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" data-i18n="kpiUtil">Avg Volume / Weight Utilization</p>
+        <p id="kpi-util" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">0% <span class="text-slate-400 font-medium">/</span> 0%</p>
+      </div>
+      <div id="kpi-warning-card" class="col-span-2 lg:col-span-1 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500" data-i18n="kpiOversized">Unfitted / Oversized</p>
+        <p id="kpi-oversized" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- Oversized Alert Banner -->
+    <div id="oversized-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-sm flex items-start gap-2.5">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+      </svg>
+      <div id="oversized-banner-text" class="text-xs sm:text-sm font-medium"></div>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+      <!-- Left Control Panel -->
+      <aside class="xl:col-span-4 space-y-4">
+
+        <!-- Vehicle / Container Selector -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900" data-i18n="vehicleTitle">Vehicle / Container Selection</h2>
+            <span id="vehicle-cap-badge" class="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md"></span>
+          </div>
+          <select id="vehicle-preset" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="20gp">20ft Standard Container (589.8 × 235.2 × 239.3 cm)</option>
+            <option value="40gp">40ft Standard Container (1203.2 × 235.2 × 239.3 cm)</option>
+            <option value="40hc" selected>40ft High Cube Container (1203.2 × 235.2 × 269.8 cm)</option>
+            <option value="tir">13.6m Standard Trailer / TIR (1360 × 245 × 270 cm)</option>
+            <option value="mega">13.6m Mega Trailer (1360 × 245 × 300 cm)</option>
+            <option value="custom">Custom Vehicle Dimensions</option>
+          </select>
+
+          <div id="custom-vehicle-fields" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="lenCm">Length (cm)</label>
+              <input id="veh-l" type="number" min="50" step="0.1" value="1203.2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="widCm">Width (cm)</label>
+              <input id="veh-w" type="number" min="50" step="0.1" value="235.2" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="heiCm">Height (cm)</label>
+              <input id="veh-h" type="number" min="50" step="0.1" value="269.8" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="maxKg">Max Payload (kg)</label>
+              <input id="veh-maxkg" type="number" min="100" step="10" value="26500" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Tab Input Module -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="grid grid-cols-3 bg-slate-100 p-1 gap-1 border-b border-slate-200">
+            <button type="button" class="tab-btn active rounded-lg py-2 px-2 text-xs font-semibold transition" data-tab="manual" data-i18n="tabManual">Manual Entry</button>
+            <button type="button" class="tab-btn rounded-lg py-2 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 transition" data-tab="pdf" data-i18n="tabPdf">PDF Upload</button>
+            <button type="button" class="tab-btn rounded-lg py-2 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 transition" data-tab="model3d" data-i18n="tab3d">3D Model</button>
+          </div>
+
+          <!-- TAB 1: Manual Cargo Entry -->
+          <div id="panel-manual" class="p-4 space-y-3">
+            <div>
+              <p class="text-[11px] font-semibold text-slate-500 mb-1.5" data-i18n="quickPresets">Quick Presets:</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="preset-btn text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-800 border border-slate-200 transition" data-name="Export Carton" data-l="60" data-w="40" data-h="40" data-kg="18" data-stack="1" data-color="#2563eb">60×40×40</button>
+                <button type="button" class="preset-btn text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-800 border border-slate-200 transition" data-name="Euro Pallet" data-l="120" data-w="80" data-h="140" data-kg="450" data-stack="1" data-color="#059669">Euro Pallet</button>
+                <button type="button" class="preset-btn text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-800 border border-slate-200 transition" data-name="Mattress 160x200" data-l="200" data-w="160" data-h="28" data-kg="38" data-stack="1" data-color="#d97706">Mattress 160×200</button>
+                <button type="button" class="preset-btn text-[11px] font-medium px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-800 border border-slate-200 transition" data-name="Machinery Crate" data-l="200" data-w="90" data-h="35" data-kg="42" data-stack="1" data-color="#7c3aed">Machinery Crate</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2.5">
+              <div class="col-span-9">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="itemName">Item / Carton Name</label>
+                <input id="m-name" type="text" placeholder="e.g. Export Carton" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="col-span-3">
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="color">Color</label>
+                <input id="m-color" type="color" value="#2563eb" class="w-full h-[34px] rounded-lg border border-slate-300 p-0.5 cursor-pointer" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="lenCm">Length (cm)</label>
+                <input id="m-l" type="number" min="1" step="0.1" value="120" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="widCm">Width (cm)</label>
+                <input id="m-w" type="number" min="1" step="0.1" value="80" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="heiCm">Height (cm)</label>
+                <input id="m-h" type="number" min="1" step="0.1" value="100" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 items-end">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="weightKg">Unit Weight (kg)</label>
+                <input id="m-kg" type="number" min="0" step="0.1" value="40" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-0.5" data-i18n="qty">Quantity</label>
+                <input id="m-qty" type="number" min="1" max="500" step="1" value="10" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm" />
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input id="m-stack" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-blue-600" />
+                <span data-i18n="stackable">Stackable</span>
+              </label>
+              <button id="btn-add-manual" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition" data-i18n="addItem">+ Add to Shipment</button>
+            </div>
+          </div>
+
+          <!-- TAB 2: PDF Packing List Upload -->
+          <div id="panel-pdf" class="p-4 space-y-3 hidden">
+            <div class="flex items-start gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-2.5 text-[11px] text-emerald-900">
+              <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0-1.657-1.343-3-3-3m0 0a3 3 0 00-3 3v3h12v-3a3 3 0 00-3-3m-6 0V7a3 3 0 116 0v4" />
+              </svg>
+              <span data-i18n="pdfPrivacy">Files are processed locally in your browser and never uploaded to any server. (Max 10 MB, 10 pages)</span>
+            </div>
+
+            <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/70">
+              <input id="pdf-input" type="file" accept=".pdf,application/pdf" class="hidden" />
+              <svg class="w-8 h-8 text-blue-600 mx-auto mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+              </svg>
+              <p class="text-xs font-semibold text-slate-800" data-i18n="pdfDropTitle">Select Packing List / Proforma PDF</p>
+              <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="pdfDropSub">Auto-detects patterns like 120x80x140 or 60*40*40 cm</p>
+            </label>
+
+            <div class="flex items-center gap-2">
+              <button id="btn-sample-pdf" type="button" class="flex-1 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition" data-i18n="pdfSample">Load Sample PDF Data</button>
+              <span id="pdf-status" class="text-[11px] text-slate-500 truncate"></span>
+            </div>
+
+            <!-- Safe DOM Preview Table (uses textContent only) -->
+            <div id="pdf-preview-wrap" class="hidden space-y-2">
+              <div class="max-h-52 overflow-auto rounded-lg border border-slate-200">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-slate-100 text-slate-600 sticky top-0">
+                    <tr>
+                      <th class="p-1.5 w-6"></th>
+                      <th class="p-1.5" data-i18n="thName">Item</th>
+                      <th class="p-1.5">L×W×H (cm)</th>
+                      <th class="p-1.5 w-12">kg</th>
+                      <th class="p-1.5 w-12" data-i18n="thQty">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pdf-preview-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+              </div>
+              <button id="btn-import-pdf" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition" data-i18n="importSelected">Import Selected Items</button>
+            </div>
+          </div>
+
+          <!-- TAB 3: 3D Model Upload -->
+          <div id="panel-model3d" class="p-4 space-y-3 hidden">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-semibold text-slate-700" data-i18n="modelUnit">File Unit:</label>
+              <select id="model-unit" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold bg-slate-50">
+                <option value="mm">mm</option>
+                <option value="cm" selected>cm</option>
+                <option value="m">m</option>
+                <option value="inch">inch</option>
+              </select>
+            </div>
+
+            <label class="block border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/70">
+              <input id="model-input" type="file" accept=".stl,.obj,.glb,.gltf" class="hidden" />
+              <svg class="w-8 h-8 text-indigo-600 mx-auto mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              </svg>
+              <p class="text-xs font-semibold text-slate-800" data-i18n="modelDropTitle">Upload 3D File (.STL, .OBJ, .GLB, .GLTF)</p>
+              <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="modelDropSub">Computes Bounding Box CBM &amp; Net Mesh Volume locally</p>
+            </label>
+
+            <div id="model-result" class="hidden rounded-lg bg-slate-50 border border-slate-200 p-3 space-y-2.5 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-500" data-i18n="modelFile">File:</span>
+                <span id="model-filename" class="font-semibold text-slate-900 truncate max-w-[180px]"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="bg-white rounded-md p-2 border border-slate-200">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Bounding Box CBM</p>
+                  <p id="model-bbox-cbm" class="font-bold text-blue-700 mt-0.5">0.000 m³</p>
+                </div>
+                <div class="bg-white rounded-md p-2 border border-slate-200">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold" data-i18n="netVolume">Net Mesh Volume</p>
+                  <p id="model-net-cbm" class="font-bold text-emerald-700 mt-0.5">—</p>
+                </div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-600">
+                <span data-i18n="dimsLabel">Outer Dims (cm):</span>
+                <span id="model-dims-text" class="font-semibold text-slate-900">0 × 0 × 0</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5" data-i18n="weightKg">Unit Weight (kg)</label>
+                  <input id="model-kg" type="number" min="0" step="0.1" value="25" class="w-full rounded-md border border-slate-300 px-2 py-1 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-500 mb-0.5" data-i18n="qty">Quantity</label>
+                  <input id="model-qty" type="number" min="1" value="5" class="w-full rounded-md border border-slate-300 px-2 py-1 text-xs" />
+                </div>
+              </div>
+              <button id="btn-add-model" type="button" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition" data-i18n="addModelToCargo">Add to Shipment (as Box)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cargo Queue List -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">
+              <span data-i18n="cargoListTitle">Cargo Queue</span>
+              <span id="cargo-count-badge" class="ml-1.5 text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+            </h2>
+            <button id="btn-clear-all" type="button" class="text-[11px] font-semibold text-rose-600 hover:text-rose-800" data-i18n="clearAll">Clear All</button>
+          </div>
+
+          <div id="cargo-queue" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            <button id="btn-pack" type="button" class="py-2.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition" data-i18n="packBtn">Calculate &amp; Pack 3D</button>
+            <button id="btn-export-csv" type="button" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition" data-i18n="exportCsv">Download Loading Plan (CSV)</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Main Area: 3D Viewport + Breakdown -->
+      <section class="xl:col-span-8 space-y-4">
+
+        <!-- 3D Viewport Card -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-3">
+          <!-- Top Bar: Vehicle Switcher Pills & Camera Presets -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+            <div id="vehicle-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" class="cam-btn text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-cam="iso" data-i18n="camIso">Isometric</button>
+              <button type="button" class="cam-btn text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-cam="top" data-i18n="camTop">Top</button>
+              <button type="button" class="cam-btn text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-cam="side" data-i18n="camSide">Side</button>
+              <button type="button" class="cam-btn text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-cam="door" data-i18n="camDoor">Rear Door</button>
+              <button type="button" class="cam-btn text-[11px] font-semibold px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition" data-cam="reset" data-i18n="camReset">Reset</button>
+            </div>
+          </div>
+
+          <!-- Three.js Canvas Container -->
+          <div id="viewport-container">
+            <div id="box-tooltip" class="tooltip-card"></div>
+            <div id="viewport-empty" class="hidden absolute inset-0 flex items-center justify-center text-slate-500 text-sm font-medium pointer-events-none" data-i18n="viewportEmpty">
+              Add cargo items and click "Calculate &amp; Pack 3D" to inspect the load plan.
+            </div>
+            <div id="viewport-hud" class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm pointer-events-none"></div>
+          </div>
+
+          <!-- Loading Step Animation Controls -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button id="btn-play" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <svg id="play-icon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <span id="play-label" data-i18n="playAnim">Play</span>
+            </button>
+            <div class="flex-1 min-w-[160px] flex items-center gap-2.5">
+              <input id="step-slider" type="range" min="0" max="0" value="0" class="w-full cursor-pointer" />
+              <span id="step-label" class="text-xs font-bold text-slate-700 w-16 text-right shrink-0">0 / 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-Vehicle Breakdown Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900" data-i18n="breakdownTitle">Per-Vehicle Loading Breakdown</h3>
+            <span id="breakdown-summary" class="text-xs text-slate-500"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="px-4 py-2.5" data-i18n="thVehicle">Vehicle</th>
+                  <th class="px-4 py-2.5" data-i18n="thItems">Loaded Items</th>
+                  <th class="px-4 py-2.5 text-right" data-i18n="thCbm">CBM (m³)</th>
+                  <th class="px-4 py-2.5 text-right" data-i18n="thVolPct">Vol %</th>
+                  <th class="px-4 py-2.5 text-right" data-i18n="thWeight">Weight (kg)</th>
+                  <th class="px-4 py-2.5 text-right" data-i18n="thWtPct">Wt %</th>
+                </tr>
+              </thead>
+              <tbody id="breakdown-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Privacy & Security Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-6">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        <strong class="text-slate-700">BizMathTools</strong> — <span data-i18n="footerPrivacy">Privacy Guarantee: Uploaded PDF packing lists and 3D CAD files are processed strictly in your browser memory and are never uploaded to any server.</span>
+      </p>
+      <p class="shrink-0">© 2026 BizMathTools</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Configure PDF.js worker
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // ============================================================
+      // 1. I18N DICTIONARY (TR / EN)
+      // ============================================================
+      const I18N = {
+        tr: {
+          appSubtitle: '3D CBM Hesaplayıcı & Çoklu Araç Yük Planlayıcı',
+          privacyShort: '%100 Tarayıcı İçi · Sunucuya Yüklenmez',
+          kpiTotalCbm: 'Toplam CBM',
+          kpiTotalWeight: 'Toplam Ağırlık',
+          kpiVehicles: 'Gerekli Araç / Konteyner',
+          kpiUtil: 'Ort. Hacim / Ağırlık Doluluğu',
+          kpiOversized: 'Sığmayan / Aşırı Boyut',
+          vehicleTitle: 'Araç / Konteyner Seçimi',
+          lenCm: 'Uzunluk (cm)',
+          widCm: 'Genişlik (cm)',
+          heiCm: 'Yükseklik (cm)',
+          maxKg: 'Maks. Ağırlık (kg)',
+          tabManual: 'Manuel Giriş',
+          tabPdf: 'PDF Yükle',
+          tab3d: '3D Model',
+          quickPresets: 'Hızlı Şablonlar:',
+          itemName: 'Ürün / Koli Adı',
+          color: 'Renk',
+          weightKg: 'Birim Ağırlık (kg)',
+          qty: 'Adet',
+          stackable: 'Üst üste istiflenebilir',
+          addItem: '+ Listeye Ekle',
+          pdfPrivacy: 'Dosyalarınız tarayıcınızda yerel olarak işlenir ve hiçbir sunucuya yüklenmez. (Maks. 10 MB, 10 sayfa)',
+          pdfDropTitle: 'Packing List / Proforma PDF Seç',
+          pdfDropSub: '120x80x140, 60*40*40 cm gibi ölçü satırlarını otomatik yakalar',
+          pdfSample: 'Örnek PDF Metni Yükle',
+          thName: 'Ürün',
+          thQty: 'Adet',
+          importSelected: 'Seçili Satırları Aktar',
+          modelUnit: 'Dosya Ölçü Birimi:',
+          modelDropTitle: '3D Dosya Yükle (.STL, .OBJ, .GLB, .GLTF)',
+          modelDropSub: 'Bounding Box CBM ve Net Hacim anında hesaplanır',
+          modelFile: 'Dosya:',
+          netVolume: 'Net Mesh Hacim',
+          dimsLabel: 'Dış Ölçüler (cm):',
+          addModelToCargo: 'Listeye Ekle (Koli Olarak)',
+          cargoListTitle: 'Yük Listesi',
+          clearAll: 'Tümünü Temizle',
+          packBtn: 'Hesapla & 3D Yükle',
+          exportCsv: 'CSV Dışa Aktar',
+          camIso: 'İzometrik',
+          camTop: 'Üst',
+          camSide: 'Yan',
+          camDoor: 'Arka Kapı',
+          camReset: 'Sıfırla',
+          viewportEmpty: 'Yük planını görmek için ürün ekleyin ve "Hesapla & 3D Yükle" butonuna basın.',
+          playAnim: 'Oynat',
+          pauseAnim: 'Duraklat',
+          breakdownTitle: 'Araç Bazlı Yükleme Dağılımı',
+          thVehicle: 'Araç',
+          thItems: 'Yüklenen Ürünler',
+          thCbm: 'CBM (m³)',
+          thVolPct: 'Hacim %',
+          thWeight: 'Ağırlık (kg)',
+          thWtPct: 'Ağırlık %',
+          footerPrivacy: 'Gizlilik Garantisi: Yüklediğiniz PDF çeki listeleri ve 3D CAD dosyaları yalnızca tarayıcınızın belleğinde işlenir; hiçbir sunucuya gönderilmez veya kaydedilmez.',
+          vehicleWord: 'Araç',
+          rearDoor: 'ARKA KAPI'
+        },
+        en: {
+          appSubtitle: '3D CBM Calculator & Multi-Vehicle Load Planner',
+          privacyShort: '100% Client-Side · Never Uploaded',
+          kpiTotalCbm: 'Total CBM',
+          kpiTotalWeight: 'Total Weight',
+          kpiVehicles: 'Required Vehicles / Containers',
+          kpiUtil: 'Avg Volume / Weight Utilization',
+          kpiOversized: 'Unfitted / Oversized',
+          vehicleTitle: 'Vehicle / Container Selection',
+          lenCm: 'Length (cm)',
+          widCm: 'Width (cm)',
+          heiCm: 'Height (cm)',
+          maxKg: 'Max Weight (kg)',
+          tabManual: 'Manual Entry',
+          tabPdf: 'PDF Upload',
+          tab3d: '3D Model',
+          quickPresets: 'Quick Presets:',
+          itemName: 'Item / Carton Name',
+          color: 'Color',
+          weightKg: 'Unit Weight (kg)',
+          qty: 'Qty',
+          stackable: 'Stackable',
+          addItem: '+ Add to Queue',
+          pdfPrivacy: 'Files are processed locally in your browser and never uploaded to any server. (Max 10 MB, 10 pages)',
+          pdfDropTitle: 'Select Packing List / Proforma PDF',
+          pdfDropSub: 'Auto-detects patterns like 120x80x140 or 60*40*40 cm',
+          pdfSample: 'Load Sample PDF Text',
+          thName: 'Item',
+          thQty: 'Qty',
+          importSelected: 'Import Selected Items',
+          modelUnit: 'File Unit:',
+          modelDropTitle: 'Upload 3D File (.STL, .OBJ, .GLB, .GLTF)',
+          modelDropSub: 'Computes Bounding Box CBM & Net Mesh Volume locally',
+          modelFile: 'File:',
+          netVolume: 'Net Mesh Volume',
+          dimsLabel: 'Outer Dims (cm):',
+          addModelToCargo: 'Add to Queue (as Box)',
+          cargoListTitle: 'Cargo Queue',
+          clearAll: 'Clear All',
+          packBtn: 'Calculate & Pack 3D',
+          exportCsv: 'Export Loading CSV',
+          camIso: 'Isometric',
+          camTop: 'Top',
+          camSide: 'Side',
+          camDoor: 'Rear Door',
+          camReset: 'Reset',
+          viewportEmpty: 'Add cargo items and click "Calculate & Pack 3D" to inspect the load plan.',
+          playAnim: 'Play',
+          pauseAnim: 'Pause',
+          breakdownTitle: 'Per-Vehicle Loading Breakdown',
+          thVehicle: 'Vehicle',
+          thItems: 'Loaded Items',
+          thCbm: 'CBM (m³)',
+          thVolPct: 'Vol %',
+          thWeight: 'Weight (kg)',
+          thWtPct: 'Wt %',
+          footerPrivacy: 'Privacy Guarantee: Uploaded PDF packing lists and 3D CAD files are processed strictly in your browser memory and are never uploaded to any server.',
+          vehicleWord: 'Vehicle',
+          rearDoor: 'REAR DOOR'
+        }
+      };
+
+      const VEHICLE_PRESETS = {
+        '20gp': { label: "20' GP", l: 589.8, w: 235.2, h: 239.3, maxKg: 28200 },
+        '40gp': { label: "40' GP", l: 1203.2, w: 235.2, h: 239.3, maxKg: 26700 },
+        '40hc': { label: "40' HC", l: 1203.2, w: 235.2, h: 269.8, maxKg: 26500 },
+        'tir':  { label: '13.60m TIR', l: 1360, w: 245, h: 270, maxKg: 24000 },
+        'mega': { label: 'Mega TIR', l: 1360, w: 245, h: 300, maxKg: 24000 },
+        'custom': { label: 'Custom', l: 1203.2, w: 235.2, h: 269.8, maxKg: 26500 }
+      };
+
+      const PALETTE = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48', '#0891b2', '#4f46e5', '#65a30d'];
+
+      // Application State
+      let currentLang = 'en';
+      let cargoItems = [];
+      let packedVehicles = [];
+      let oversizedItems = [];
+      let activeVehicleIdx = 0;
+      let nextId = 1;
+      let pendingPdfRows = [];
+      let pendingModel = null;
+      let animTimer = null;
+      let isPlaying = false;
+
+      // ============================================================
+      // 2. CORE HELPER FUNCTIONS (i18n, Toast, Vehicle Spec)
+      // ============================================================
+      function t(key) {
+        return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-700',
+          error: 'bg-rose-600 text-white border-rose-700',
+          warn: 'bg-amber-500 text-white border-amber-600',
+          info: 'bg-slate-900 text-white border-slate-800'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-lg border px-3.5 py-2.5 text-xs font-semibold shadow-lg transition-opacity duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      function getCurrentVehicleSpec() {
+        const presetKey = document.getElementById('vehicle-preset').value;
+        if (presetKey === 'custom') {
+          const l = Math.max(50, parseFloat(document.getElementById('veh-l').value) || 1203.2);
+          const w = Math.max(50, parseFloat(document.getElementById('veh-w').value) || 235.2);
+          const h = Math.max(50, parseFloat(document.getElementById('veh-h').value) || 269.8);
+          const maxKg = Math.max(100, parseFloat(document.getElementById('veh-maxkg').value) || 26500);
+          return { label: 'Custom', l, w, h, maxKg };
+        }
+        return VEHICLE_PRESETS[presetKey] || VEHICLE_PRESETS['40hc'];
+      }
+
+      function updateVehicleCapBadge() {
+        const spec = getCurrentVehicleSpec();
+        const capCbm = (spec.l * spec.w * spec.h) / 1e6;
+        const badge = document.getElementById('vehicle-cap-badge');
+        if (badge) {
+          badge.textContent = `${capCbm.toFixed(1)} m³ · ${Math.round(spec.maxKg).toLocaleString()} kg`;
+        }
+      }
+
+      // ============================================================
+      // 3. LANGUAGE APPLY
+      // ============================================================
+      function applyLanguage(lang) {
+        currentLang = 'en';
+        document.documentElement.lang = 'en';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (I18N.en[key]) el.textContent = I18N.en[key];
+        });
+        document.getElementById('play-label').textContent = isPlaying ? t('pauseAnim') : t('playAnim');
+        renderCargoQueue();
+        renderResults();
+      }
+
+      // ============================================================
+      // 4. TABS & PRESETS
+      // ============================================================
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.remove('active');
+            b.classList.add('text-slate-700');
+          });
+          btn.classList.add('active');
+          btn.classList.remove('text-slate-700');
+
+          document.getElementById('panel-manual').classList.toggle('hidden', target !== 'manual');
+          document.getElementById('panel-pdf').classList.toggle('hidden', target !== 'pdf');
+          document.getElementById('panel-model3d').classList.toggle('hidden', target !== 'model3d');
+        });
+      });
+
+      document.getElementById('vehicle-preset').addEventListener('change', (e) => {
+        const isCustom = e.target.value === 'custom';
+        document.getElementById('custom-vehicle-fields').classList.toggle('hidden', !isCustom);
+        updateVehicleCapBadge();
+        packAndRender();
+      });
+
+      ['veh-l', 'veh-w', 'veh-h', 'veh-maxkg'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => {
+          updateVehicleCapBadge();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('m-name').value = btn.dataset.name;
+          document.getElementById('m-l').value = btn.dataset.l;
+          document.getElementById('m-w').value = btn.dataset.w;
+          document.getElementById('m-h').value = btn.dataset.h;
+          document.getElementById('m-kg').value = btn.dataset.kg;
+          document.getElementById('m-stack').checked = btn.dataset.stack === '1';
+          document.getElementById('m-color').value = btn.dataset.color;
+        });
+      });
+
+      // Add Manual Item
+      document.getElementById('btn-add-manual').addEventListener('click', () => {
+        const name = (document.getElementById('m-name').value || '').trim() || `Item #${nextId}`;
+        const l = parseFloat(document.getElementById('m-l').value);
+        const w = parseFloat(document.getElementById('m-w').value);
+        const h = parseFloat(document.getElementById('m-h').value);
+        const weight = Math.max(0, parseFloat(document.getElementById('m-kg').value) || 0);
+        const qty = Math.max(1, parseInt(document.getElementById('m-qty').value, 10) || 1);
+        const stackable = document.getElementById('m-stack').checked;
+        const color = document.getElementById('m-color').value || PALETTE[nextId % PALETTE.length];
+
+        if (!l || !w || !h || l <= 0 || w <= 0 || h <= 0) {
+          showToast(currentLang === 'tr' ? 'Geçerli en, boy ve yükseklik girin.' : 'Enter valid dimensions.', 'error');
+          return;
+        }
+
+        cargoItems.push({ id: nextId++, name, l, w, h, weight, qty, stackable, color });
+        // Cycle next default color
+        document.getElementById('m-color').value = PALETTE[nextId % PALETTE.length];
+        renderCargoQueue();
+        packAndRender();
+        showToast(currentLang === 'tr' ? `${name} eklendi.` : `${name} added.`, 'success');
+      });
+
+      // ============================================================
+      // 5. CARGO QUEUE RENDERING
+      // ============================================================
+      function renderCargoQueue() {
+        const container = document.getElementById('cargo-queue');
+        container.textContent = '';
+        const totalUnits = cargoItems.reduce((sum, it) => sum + it.qty, 0);
+        document.getElementById('cargo-count-badge').textContent = String(totalUnits);
+
+        if (cargoItems.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-slate-400 text-center py-6';
+          empty.textContent = currentLang === 'tr' ? 'Henüz ürün eklenmedi.' : 'No items in queue yet.';
+          container.appendChild(empty);
+          return;
+        }
+
+        cargoItems.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-50 transition';
+
+          const swatch = document.createElement('span');
+          swatch.className = 'w-3.5 h-8 rounded shrink-0 border border-black/10';
+          swatch.style.backgroundColor = item.color;
+
+          const info = document.createElement('div');
+          info.className = 'flex-1 min-w-0';
+
+          const title = document.createElement('p');
+          title.className = 'text-xs font-bold text-slate-800 truncate';
+          title.textContent = item.name;
+
+          const unitCbm = (item.l * item.w * item.h) / 1e6;
+          const totalCbm = unitCbm * item.qty;
+          const meta = document.createElement('p');
+          meta.className = 'text-[11px] text-slate-500';
+          meta.textContent = `${item.l}×${item.w}×${item.h} cm · ${totalCbm.toFixed(3)} m³ · ${(item.weight * item.qty).toFixed(0)} kg`;
+
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const controls = document.createElement('div');
+          controls.className = 'flex items-center gap-1.5 shrink-0';
+
+          const qtyInput = document.createElement('input');
+          qtyInput.type = 'number';
+          qtyInput.min = '1';
+          qtyInput.max = '999';
+          qtyInput.value = String(item.qty);
+          qtyInput.className = 'w-14 rounded border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-center';
+          qtyInput.addEventListener('change', () => {
+            item.qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            renderCargoQueue();
+            packAndRender();
+          });
+
+          const stackBtn = document.createElement('button');
+          stackBtn.type = 'button';
+          stackBtn.title = currentLang === 'tr' ? 'İstiflenebilirlik' : 'Stackable';
+          stackBtn.className = `px-1.5 py-1 rounded text-[10px] font-bold border transition ${
+            item.stackable
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-amber-50 text-amber-700 border-amber-200'
+          }`;
+          stackBtn.textContent = item.stackable ? 'ST' : 'NS';
+          stackBtn.addEventListener('click', () => {
+            item.stackable = !item.stackable;
+            renderCargoQueue();
+            packAndRender();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'p-1 text-slate-400 hover:text-rose-600 transition';
+          delBtn.textContent = '✕';
+          delBtn.addEventListener('click', () => {
+            cargoItems = cargoItems.filter((x) => x.id !== item.id);
+            renderCargoQueue();
+            packAndRender();
+          });
+
+          controls.appendChild(qtyInput);
+          controls.appendChild(stackBtn);
+          controls.appendChild(delBtn);
+
+          row.appendChild(swatch);
+          row.appendChild(info);
+          row.appendChild(controls);
+          container.appendChild(row);
+        });
+      }
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        cargoItems = [];
+        packedVehicles = [];
+        oversizedItems = [];
+        activeVehicleIdx = 0;
+        renderCargoQueue();
+        renderResults();
+        showToast(currentLang === 'tr' ? 'Yük listesi temizlendi.' : 'Cargo queue cleared.', 'info');
+      });
+
+      document.getElementById('btn-pack').addEventListener('click', () => {
+        packAndRender();
+        showToast(currentLang === 'tr' ? '3D yükleme planı güncellendi.' : '3D load plan updated.', 'success');
+      });
+
+      // ============================================================
+      // 6. PDF PACKING LIST PARSER (Client-side, XSS-Safe)
+      // ============================================================
+      function parseLinesForCargo(lines) {
+        const parsed = [];
+        const dimRegex = /(\d+(?:[.,]\d+)?)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)\s*[xX×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?/i;
+        const qtyRegex = /(?:qty|pcs|ctn|box|adet|koli|palet|pallet|ea)\s*[:=\-]?\s*(\d{1,4})\b|\b(\d{1,4})\s*(?:pcs|ctn|boxes|adet|koli|palet|pallet)\b/i;
+        const kgRegex = /(\d+(?:[.,]\d+)?)\s*(?:kg|kgs)\b/i;
+
+        lines.forEach((rawLine, idx) => {
+          const line = rawLine.trim();
+          if (!line) return;
+          const dimMatch = line.match(dimRegex);
+          if (!dimMatch) return;
+
+          const unit = (dimMatch[4] || 'cm').toLowerCase();
+          const factor = unit === 'mm' ? 0.1 : unit === 'm' ? 100 : 1;
+
+          const l = parseFloat(dimMatch[1].replace(',', '.')) * factor;
+          const w = parseFloat(dimMatch[2].replace(',', '.')) * factor;
+          const h = parseFloat(dimMatch[3].replace(',', '.')) * factor;
+
+          const qtyMatch = line.match(qtyRegex);
+          const qty = qtyMatch ? Math.max(1, parseInt(qtyMatch[1] || qtyMatch[2], 10)) : 1;
+
+          const kgMatch = line.match(kgRegex);
+          const weight = kgMatch ? parseFloat(kgMatch[1].replace(',', '.')) : 20;
+
+          let name = line.slice(0, dimMatch.index).replace(/[-–:|,;]+$/, '').trim();
+          if (!name || name.length < 2) name = `PDF Item #${idx + 1}`;
+          if (name.length > 36) name = name.slice(0, 36);
+
+          parsed.push({
+            selected: true,
+            name,
+            l: Math.round(l * 10) / 10,
+            w: Math.round(w * 10) / 10,
+            h: Math.round(h * 10) / 10,
+            weight: Math.round(weight * 10) / 10,
+            qty
+          });
+        });
+
+        return parsed;
+      }
+
+      function renderPdfPreview(rows) {
+        pendingPdfRows = rows;
+        const wrap = document.getElementById('pdf-preview-wrap');
+        const tbody = document.getElementById('pdf-preview-body');
+        tbody.textContent = '';
+
+        if (!rows.length) {
+          wrap.classList.add('hidden');
+          document.getElementById('pdf-status').textContent =
+            currentLang === 'tr' ? 'Ölçü satırı bulunamadı.' : 'No dimension lines detected.';
+          return;
+        }
+
+        wrap.classList.remove('hidden');
+        document.getElementById('pdf-status').textContent =
+          currentLang === 'tr' ? `${rows.length} satır bulundu.` : `${rows.length} rows detected.`;
+
+        rows.forEach((row) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50';
+
+          // Checkbox
+          const tdChk = document.createElement('td');
+          tdChk.className = 'p-1.5';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = row.selected;
+          chk.addEventListener('change', () => { row.selected = chk.checked; });
+          tdChk.appendChild(chk);
+
+          // Name (textContent safe!)
+          const tdName = document.createElement('td');
+          tdName.className = 'p-1.5';
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.value = row.name;
+          nameInput.className = 'w-full min-w-[90px] border border-slate-200 rounded px-1 py-0.5 text-[11px]';
+          nameInput.addEventListener('input', () => { row.name = nameInput.value; });
+          tdName.appendChild(nameInput);
+
+          // Dimensions
+          const tdDims = document.createElement('td');
+          tdDims.className = 'p-1.5 font-mono text-[10px] text-slate-700 whitespace-nowrap';
+          tdDims.textContent = `${row.l}×${row.w}×${row.h}`;
+
+          // Weight
+          const tdKg = document.createElement('td');
+          tdKg.className = 'p-1.5';
+          const kgInput = document.createElement('input');
+          kgInput.type = 'number';
+          kgInput.value = String(row.weight);
+          kgInput.className = 'w-12 border border-slate-200 rounded px-1 py-0.5 text-[11px]';
+          kgInput.addEventListener('input', () => { row.weight = Math.max(0, parseFloat(kgInput.value) || 0); });
+          tdKg.appendChild(kgInput);
+
+          // Qty
+          const tdQty = document.createElement('td');
+          tdQty.className = 'p-1.5';
+          const qtyInput = document.createElement('input');
+          qtyInput.type = 'number';
+          qtyInput.min = '1';
+          qtyInput.value = String(row.qty);
+          qtyInput.className = 'w-12 border border-slate-200 rounded px-1 py-0.5 text-[11px]';
+          qtyInput.addEventListener('input', () => { row.qty = Math.max(1, parseInt(qtyInput.value, 10) || 1); });
+          tdQty.appendChild(qtyInput);
+
+          tr.appendChild(tdChk);
+          tr.appendChild(tdName);
+          tr.appendChild(tdDims);
+          tr.appendChild(tdKg);
+          tr.appendChild(tdQty);
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById('pdf-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 10 * 1024 * 1024) {
+          showToast(currentLang === 'tr' ? 'Dosya 10 MB sınırını aşıyor.' : 'File exceeds 10 MB limit.', 'error');
+          return;
+        }
+        if (!window.pdfjsLib) {
+          showToast('PDF.js yüklenemedi.', 'error');
+          return;
+        }
+
+        document.getElementById('pdf-status').textContent = currentLang === 'tr' ? 'Okunuyor...' : 'Parsing...';
+        try {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
+          const maxPages = Math.min(pdf.numPages, 10);
+          const allLines = [];
+
+          for (let p = 1; p <= maxPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            // Group text items by approximate Y coordinate to rebuild table rows
+            const rowsMap = new Map();
+            content.items.forEach((item) => {
+              const y = Math.round(item.transform[5] / 4) * 4;
+              if (!rowsMap.has(y)) rowsMap.set(y, []);
+              rowsMap.get(y).push(item);
+            });
+            const sortedYs = Array.from(rowsMap.keys()).sort((a, b) => b - a);
+            sortedYs.forEach((y) => {
+              const line = rowsMap.get(y)
+                .sort((a, b) => a.transform[4] - b.transform[4])
+                .map((it) => it.str)
+                .join(' ');
+              if (line.trim()) allLines.push(line);
+            });
+          }
+
+          const extracted = parseLinesForCargo(allLines);
+          renderPdfPreview(extracted);
+        } catch (err) {
+          console.error(err);
+          showToast(currentLang === 'tr' ? 'PDF okuma hatası.' : 'Failed to parse PDF.', 'error');
+        }
+      });
+
+      document.getElementById('btn-sample-pdf').addEventListener('click', () => {
+        const sampleLines = [
+          'Export Carton Type A 60x40x40 cm 18 kg 24 pcs',
+          'Euro Pallet Electronics 120x80x140 cm 320 kg 4 pallet',
+          'Orthopedic Mattress 200x160x28 cm 38 kg 10 pcs',
+          'Steel Frame Crate 1500x900x800 mm 115 kg 3 box'
+        ];
+        renderPdfPreview(parseLinesForCargo(sampleLines));
+        showToast(currentLang === 'tr' ? 'Örnek satırlar yüklendi.' : 'Sample lines loaded.', 'info');
+      });
+
+      document.getElementById('btn-import-pdf').addEventListener('click', () => {
+        const selected = pendingPdfRows.filter((r) => r.selected);
+        if (!selected.length) return;
+        selected.forEach((r) => {
+          cargoItems.push({
+            id: nextId++,
+            name: r.name,
+            l: r.l,
+            w: r.w,
+            h: r.h,
+            weight: r.weight,
+            qty: r.qty,
+            stackable: true,
+            color: PALETTE[nextId % PALETTE.length]
+          });
+        });
+        renderCargoQueue();
+        packAndRender();
+        showToast(
+          currentLang === 'tr' ? `${selected.length} kalem listeye aktarıldı.` : `${selected.length} items imported.`,
+          'success'
+        );
+      });
+
+      // ============================================================
+      // 7. 3D MODEL UPLOAD (.STL, .OBJ, .GLB, .GLTF)
+      // ============================================================
+      function computeMeshSignedVolume(geometry) {
+        if (!geometry || !geometry.attributes || !geometry.attributes.position) return 0;
+        const pos = geometry.attributes.position;
+        const index = geometry.index;
+        const v0 = new THREE.Vector3();
+        const v1 = new THREE.Vector3();
+        const v2 = new THREE.Vector3();
+        const cross = new THREE.Vector3();
+        let volume = 0;
+
+        if (index) {
+          for (let i = 0; i < index.count; i += 3) {
+            v0.fromBufferAttribute(pos, index.getX(i));
+            v1.fromBufferAttribute(pos, index.getX(i + 1));
+            v2.fromBufferAttribute(pos, index.getX(i + 2));
+            cross.crossVectors(v1, v2);
+            volume += v0.dot(cross) / 6.0;
+          }
+        } else {
+          for (let i = 0; i < pos.count; i += 3) {
+            v0.fromBufferAttribute(pos, i);
+            v1.fromBufferAttribute(pos, i + 1);
+            v2.fromBufferAttribute(pos, i + 2);
+            cross.crossVectors(v1, v2);
+            volume += v0.dot(cross) / 6.0;
+          }
+        }
+        return Math.abs(volume);
+      }
+
+      function unitToCmFactor(unit) {
+        switch (unit) {
+          case 'mm': return 0.1;
+          case 'm': return 100;
+          case 'inch': return 2.54;
+          default: return 1;
+        }
+      }
+
+      function refreshModelDisplay() {
+        if (!pendingModel) return;
+        const f = unitToCmFactor(document.getElementById('model-unit').value);
+        const l = pendingModel.rawSize.x * f;
+        const w = pendingModel.rawSize.y * f;
+        const h = pendingModel.rawSize.z * f;
+        const bboxCbm = (l * w * h) / 1e6;
+        const netCbm = pendingModel.rawVolume > 0 ? (pendingModel.rawVolume * Math.pow(f, 3)) / 1e6 : 0;
+
+        pendingModel.l = Math.max(1, Math.round(l * 10) / 10);
+        pendingModel.w = Math.max(1, Math.round(w * 10) / 10);
+        pendingModel.h = Math.max(1, Math.round(h * 10) / 10);
+
+        document.getElementById('model-filename').textContent = pendingModel.fileName;
+        document.getElementById('model-bbox-cbm').textContent = `${bboxCbm.toFixed(4)} m³`;
+        document.getElementById('model-net-cbm').textContent = netCbm > 0 ? `${netCbm.toFixed(4)} m³` : '—';
+        document.getElementById('model-dims-text').textContent = `${pendingModel.l} × ${pendingModel.w} × ${pendingModel.h}`;
+        document.getElementById('model-result').classList.remove('hidden');
+      }
+
+      document.getElementById('model-unit').addEventListener('change', refreshModelDisplay);
+
+      document.getElementById('model-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const ext = file.name.split('.').pop().toLowerCase();
+        const reader = new FileReader();
+
+        reader.onload = (ev) => {
+          try {
+            let box = new THREE.Box3();
+            let rawVolume = 0;
+
+            if (ext === 'stl') {
+              const loader = new THREE.STLLoader();
+              const geom = loader.parse(ev.target.result);
+              geom.computeBoundingBox();
+              box.copy(geom.boundingBox);
+              rawVolume = computeMeshSignedVolume(geom);
+              const size = new THREE.Vector3();
+              box.getSize(size);
+              pendingModel = { fileName: file.name, rawSize: size, rawVolume };
+              refreshModelDisplay();
+            } else if (ext === 'obj') {
+              const loader = new THREE.OBJLoader();
+              const obj = loader.parse(ev.target.result);
+              box.setFromObject(obj);
+              obj.traverse((child) => {
+                if (child.isMesh && child.geometry) rawVolume += computeMeshSignedVolume(child.geometry);
+              });
+              const size = new THREE.Vector3();
+              box.getSize(size);
+              pendingModel = { fileName: file.name, rawSize: size, rawVolume };
+              refreshModelDisplay();
+            } else if (ext === 'glb' || ext === 'gltf') {
+              const loader = new THREE.GLTFLoader();
+              loader.parse(ev.target.result, '', (gltf) => {
+                box.setFromObject(gltf.scene);
+                gltf.scene.traverse((child) => {
+                  if (child.isMesh && child.geometry) rawVolume += computeMeshSignedVolume(child.geometry);
+                });
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                pendingModel = { fileName: file.name, rawSize: size, rawVolume };
+                refreshModelDisplay();
+              }, () => {
+                showToast(currentLang === 'tr' ? 'GLB/GLTF okunamadı.' : 'Failed to parse GLB/GLTF.', 'error');
+              });
+            }
+          } catch (err) {
+            console.error(err);
+            showToast(currentLang === 'tr' ? '3D model analiz hatası.' : '3D model analysis failed.', 'error');
+          }
+        };
+
+        if (ext === 'obj') {
+          reader.readAsText(file);
+        } else {
+          reader.readAsArrayBuffer(file);
+        }
+      });
+
+      document.getElementById('btn-add-model').addEventListener('click', () => {
+        if (!pendingModel) return;
+        const weight = Math.max(0, parseFloat(document.getElementById('model-kg').value) || 0);
+        const qty = Math.max(1, parseInt(document.getElementById('model-qty').value, 10) || 1);
+        cargoItems.push({
+          id: nextId++,
+          name: pendingModel.fileName.replace(/\.[^.]+$/, ''),
+          l: pendingModel.l,
+          w: pendingModel.w,
+          h: pendingModel.h,
+          weight,
+          qty,
+          stackable: true,
+          color: PALETTE[nextId % PALETTE.length]
+        });
+        renderCargoQueue();
+        packAndRender();
+        showToast(currentLang === 'tr' ? '3D model koli olarak eklendi.' : '3D model added as box.', 'success');
+      });
+
+      // ============================================================
+      // 8. MULTI-VEHICLE 3D BIN-PACKING ALGORITHM
+      // ============================================================
+      function canFitInEmpty(item, v) {
+        const fitNormal = item.l <= v.l && item.w <= v.w && item.h <= v.h;
+        const fitRotated = item.w <= v.l && item.l <= v.w && item.h <= v.h;
+        return (fitNormal || fitRotated) && item.weight <= v.maxKg;
+      }
+
+      function overlaps2D(ax, az, al, aw, bx, bz, bl, bw) {
+        const eps = 0.01;
+        return ax < bx + bl - eps && ax + al > bx + eps && az < bz + bw - eps && az + aw > bz + eps;
+      }
+
+      function packSingleVehicle(units, v) {
+        const placements = [];
+        const remaining = [];
+        let weightUsed = 0;
+        let cbmUsed = 0;
+
+        // Candidate anchor points (x = length from back wall, y = height, z = width)
+        let anchors = [{ x: 0, y: 0, z: 0 }];
+
+        for (let i = 0; i < units.length; i++) {
+          const u = units[i];
+          if (weightUsed + u.weight > v.maxKg + 1e-6) {
+            remaining.push(u);
+            continue;
+          }
+
+          const orientations = [[u.l, u.w]];
+          if (Math.abs(u.l - u.w) > 0.1) orientations.push([u.w, u.l]);
+
+          // Sort anchors: back-to-front (x), bottom-to-top (y), left-to-right (z)
+          anchors.sort((a, b) => (a.x - b.x) || (a.y - b.y) || (a.z - b.z));
+
+          let bestSpot = null;
+
+          for (const a of anchors) {
+            for (const [ol, ow] of orientations) {
+              const oh = u.h;
+              if (a.x + ol > v.l + 0.01 || a.z + ow > v.w + 0.01 || a.y + oh > v.h + 0.01) continue;
+
+              // Check collision with placed boxes
+              let collides = false;
+              let nonStackViolation = false;
+              let supportedArea = 0;
+
+              for (const p of placements) {
+                // 3D overlap check
+                const ox = a.x < p.x + p.l - 0.01 && a.x + ol > p.x + 0.01;
+                const oy = a.y < p.y + p.h - 0.01 && a.y + oh > p.y + 0.01;
+                const oz = a.z < p.z + p.w - 0.01 && a.z + ow > p.z + 0.01;
+                if (ox && oy && oz) {
+                  collides = true;
+                  break;
+                }
+                // Non-stackable check if resting directly above p
+                if (a.y > 0.01 && Math.abs((p.y + p.h) - a.y) < 0.05 && overlaps2D(a.x, a.z, ol, ow, p.x, p.z, p.l, p.w)) {
+                  if (!p.stackable) {
+                    nonStackViolation = true;
+                    break;
+                  }
+                  const ix = Math.max(0, Math.min(a.x + ol, p.x + p.l) - Math.max(a.x, p.x));
+                  const iz = Math.max(0, Math.min(a.z + ow, p.z + p.w) - Math.max(a.z, p.z));
+                  supportedArea += ix * iz;
+                }
+              }
+
+              if (collides || nonStackViolation) continue;
+              // Require at least 65% base support when elevated
+              if (a.y > 0.01 && supportedArea < (ol * ow) * 0.65) continue;
+
+              bestSpot = { x: a.x, y: a.y, z: a.z, l: ol, w: ow, h: oh };
+              break;
+            }
+            if (bestSpot) break;
+          }
+
+          if (bestSpot) {
+            placements.push({
+              ...bestSpot,
+              name: u.name,
+              weight: u.weight,
+              stackable: u.stackable,
+              color: u.color,
+              origL: u.l,
+              origW: u.w,
+              origH: u.h
+            });
+            weightUsed += u.weight;
+            cbmUsed += (u.l * u.w * u.h) / 1e6;
+
+            // Add new extreme points
+            anchors.push({ x: bestSpot.x + bestSpot.l, y: bestSpot.y, z: bestSpot.z });
+            anchors.push({ x: bestSpot.x, y: bestSpot.y, z: bestSpot.z + bestSpot.w });
+            if (u.stackable) {
+              anchors.push({ x: bestSpot.x, y: bestSpot.y + bestSpot.h, z: bestSpot.z });
+            }
+            // Deduplicate & prune anchors for speed
+            if (anchors.length > 320) {
+              const seen = new Set();
+              anchors = anchors.filter((pt) => {
+                const k = `${Math.round(pt.x)},${Math.round(pt.y)},${Math.round(pt.z)}`;
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return pt.x < v.l && pt.y < v.h && pt.z < v.w;
+              });
+            }
+          } else {
+            remaining.push(u);
+          }
+        }
+
+        const totalVol = (v.l * v.w * v.h) / 1e6;
+        return {
+          spec: v,
+          placements,
+          cbmUsed,
+          weightUsed,
+          volPct: totalVol > 0 ? Math.min(100, (cbmUsed / totalVol) * 100) : 0,
+          wtPct: v.maxKg > 0 ? Math.min(100, (weightUsed / v.maxKg) * 100) : 0,
+          remaining
+        };
+      }
+
+      function packAndRender() {
+        stopPlayback();
+        const v = getCurrentVehicleSpec();
+        const allUnits = [];
+        oversizedItems = [];
+
+        cargoItems.forEach((item) => {
+          if (!canFitInEmpty(item, v)) {
+            oversizedItems.push(item);
+            return;
+          }
+          for (let q = 0; q < item.qty; q++) {
+            allUnits.push({
+              name: item.name,
+              l: item.l,
+              w: item.w,
+              h: item.h,
+              weight: item.weight,
+              stackable: item.stackable,
+              color: item.color
+            });
+          }
+        });
+
+        // Sort descending by volume then base area
+        allUnits.sort((a, b) => {
+          const va = a.l * a.w * a.h;
+          const vb = b.l * b.w * b.h;
+          if (vb !== va) return vb - va;
+          return (b.l * b.w) - (a.l * a.w);
+        });
+
+        packedVehicles = [];
+        let pool = allUnits;
+        let safety = 0;
+        while (pool.length > 0 && safety < 50) {
+          const res = packSingleVehicle(pool, v);
+          if (res.placements.length === 0) break;
+          packedVehicles.push(res);
+          pool = res.remaining;
+          safety++;
+        }
+
+        if (activeVehicleIdx >= packedVehicles.length) {
+          activeVehicleIdx = Math.max(0, packedVehicles.length - 1);
+        }
+
+        renderResults();
+      }
+
+      // ============================================================
+      // 9. THREE.JS 3D VIEWPORT
+      // ============================================================
+      const containerEl = document.getElementById('viewport-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf1f5f9);
+
+      const camera = new THREE.PerspectiveCamera(42, 1, 1, 10000);
+      camera.position.set(1400, 750, 1200);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      containerEl.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.68);
+      dirLight.position.set(1200, 1800, 900);
+      scene.add(dirLight);
+      const fillLight = new THREE.DirectionalLight(0xcbd5e1, 0.35);
+      fillLight.position.set(-1000, 800, -800);
+      scene.add(fillLight);
+
+      // Subtle floor grid
+      const grid = new THREE.GridHelper(3200, 32, 0x94a3b8, 0xcbd5e1);
+      grid.position.y = -2;
+      scene.add(grid);
+
+      const vehicleGroup = new THREE.Group();
+      scene.add(vehicleGroup);
+
+      let boxMeshes = [];
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      const tooltipEl = document.getElementById('box-tooltip');
+
+      function resizeViewport() {
+        const w = containerEl.clientWidth || 600;
+        const h = containerEl.clientHeight || 450;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+
+      window.addEventListener('resize', resizeViewport);
+      resizeViewport();
+
+      function createDoorLabelSprite(text) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 256, 64);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 32);
+        const tex = new THREE.CanvasTexture(canvas);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+        const sprite = new THREE.Sprite(mat);
+        sprite.scale.set(140, 35, 1);
+        return sprite;
+      }
+
+      function clearVehicleScene() {
+        while (vehicleGroup.children.length > 0) {
+          vehicleGroup.remove(vehicleGroup.children[0]);
+        }
+        boxMeshes = [];
+      }
+
+      function drawVehicle(vehicleData) {
+        clearVehicleScene();
+        const emptyEl = document.getElementById('viewport-empty');
+        const hudEl = document.getElementById('viewport-hud');
+
+        if (!vehicleData) {
+          emptyEl.classList.remove('hidden');
+          hudEl.textContent = '';
+          updateSlider(0);
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        const v = vehicleData.spec;
+        const ox = -v.l / 2;
+        const oz = -v.w / 2;
+
+        // Solid container floor
+        const floorGeom = new THREE.BoxGeometry(v.l, 6, v.w);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+        const floor = new THREE.Mesh(floorGeom, floorMat);
+        floor.position.set(0, -3, 0);
+        vehicleGroup.add(floor);
+
+        // Translucent container shell
+        const shellGeom = new THREE.BoxGeometry(v.l, v.h, v.w);
+        const shellMat = new THREE.MeshStandardMaterial({
+          color: 0x93c5fd,
+          transparent: true,
+          opacity: 0.1,
+          depthWrite: false,
+          side: THREE.DoubleSide
+        });
+        const shell = new THREE.Mesh(shellGeom, shellMat);
+        shell.position.set(0, v.h / 2, 0);
+        vehicleGroup.add(shell);
+
+        // Crisp container frame edges
+        const edgeGeom = new THREE.EdgesGeometry(shellGeom);
+        const edgeMat = new THREE.LineBasicMaterial({ color: 0x1e293b });
+        const frame = new THREE.LineSegments(edgeGeom, edgeMat);
+        frame.position.set(0, v.h / 2, 0);
+        vehicleGroup.add(frame);
+
+        // Rear door frame highlight (+X side)
+        const doorGeom = new THREE.PlaneGeometry(v.w, v.h);
+        const doorMat = new THREE.MeshBasicMaterial({
+          color: 0x2563eb,
+          transparent: true,
+          opacity: 0.08,
+          side: THREE.DoubleSide
+        });
+        const door = new THREE.Mesh(doorGeom, doorMat);
+        door.rotation.y = Math.PI / 2;
+        door.position.set(v.l / 2 + 1, v.h / 2, 0);
+        vehicleGroup.add(door);
+
+        const doorLabel = createDoorLabelSprite(t('rearDoor'));
+        doorLabel.position.set(v.l / 2 + 15, v.h + 28, 0);
+        vehicleGroup.add(doorLabel);
+
+        // Draw cargo boxes
+        vehicleData.placements.forEach((p, idx) => {
+          const geom = new THREE.BoxGeometry(p.l - 0.6, p.h - 0.6, p.w - 0.6);
+          const mat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(p.color),
+            roughness: 0.55,
+            metalness: 0.05
+          });
+          const mesh = new THREE.Mesh(geom, mat);
+          mesh.position.set(ox + p.x + p.l / 2, p.y + p.h / 2, oz + p.z + p.w / 2);
+
+          const eGeom = new THREE.EdgesGeometry(geom);
+          const eLine = new THREE.LineSegments(eGeom, new THREE.LineBasicMaterial({ color: 0x0f172a }));
+          mesh.add(eLine);
+
+          mesh.userData = { placement: p, order: idx + 1 };
+          vehicleGroup.add(mesh);
+          boxMeshes.push(mesh);
+        });
+
+        hudEl.textContent = `${v.label} · ${v.l}×${v.w}×${v.h} cm · ${vehicleData.volPct.toFixed(1)}% vol · ${vehicleData.wtPct.toFixed(1)}% wt`;
+        updateSlider(boxMeshes.length);
+        setCameraPreset('iso');
+      }
+
+      function setCameraPreset(preset) {
+        const v = packedVehicles[activeVehicleIdx]?.spec || getCurrentVehicleSpec();
+        const dist = Math.max(v.l, v.w, v.h) * 1.25;
+        controls.target.set(0, v.h / 2.2, 0);
+
+        switch (preset) {
+          case 'top':
+            camera.position.set(0, dist * 1.35, 10);
+            break;
+          case 'side':
+            camera.position.set(0, v.h / 2, dist * 1.15);
+            break;
+          case 'door':
+            camera.position.set(dist * 1.05, v.h * 0.65, 0);
+            break;
+          case 'iso':
+          case 'reset':
+          default:
+            camera.position.set(dist * 0.9, dist * 0.55, dist * 0.85);
+            break;
+        }
+        controls.update();
+      }
+
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+      });
+
+      // Tooltip hover
+      renderer.domElement.addEventListener('mousemove', (e) => {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        const visibleBoxes = boxMeshes.filter((m) => m.visible);
+        const hits = raycaster.intersectObjects(visibleBoxes, false);
+
+        if (hits.length > 0) {
+          const { placement: p, order } = hits[0].object.userData;
+          tooltipEl.textContent = '';
+
+          const title = document.createElement('div');
+          title.className = 'font-bold text-white mb-0.5';
+          title.textContent = `#${order} · ${p.name}`;
+
+          const dims = document.createElement('div');
+          dims.className = 'text-slate-200';
+          dims.textContent = `${p.l} × ${p.w} × ${p.h} cm · ${p.weight} kg`;
+
+          const coords = document.createElement('div');
+          coords.className = 'text-blue-300 font-mono text-[11px] mt-0.5';
+          coords.textContent = `X:${p.x.toFixed(0)}  Y:${p.y.toFixed(0)}  Z:${p.z.toFixed(0)} cm`;
+
+          tooltipEl.appendChild(title);
+          tooltipEl.appendChild(dims);
+          tooltipEl.appendChild(coords);
+
+          tooltipEl.style.left = `${Math.min(rect.width - 230, e.clientX - rect.left + 12)}px`;
+          tooltipEl.style.top = `${Math.max(10, e.clientY - rect.top - 12)}px`;
+          tooltipEl.style.display = 'block';
+        } else {
+          tooltipEl.style.display = 'none';
+        }
+      });
+
+      renderer.domElement.addEventListener('mouseleave', () => {
+        tooltipEl.style.display = 'none';
+      });
+
+      // Loading Step Slider & Play/Pause
+      const slider = document.getElementById('step-slider');
+      const stepLabel = document.getElementById('step-label');
+
+      function applyStep(count) {
+        boxMeshes.forEach((m, idx) => {
+          m.visible = idx < count;
+        });
+        stepLabel.textContent = `${count} / ${boxMeshes.length}`;
+      }
+
+      function updateSlider(max) {
+        slider.max = String(max);
+        slider.value = String(max);
+        stepLabel.textContent = `${max} / ${max}`;
+      }
+
+      slider.addEventListener('input', () => {
+        stopPlayback();
+        applyStep(parseInt(slider.value, 10) || 0);
+      });
+
+      function stopPlayback() {
+        isPlaying = false;
+        if (animTimer) clearInterval(animTimer);
+        animTimer = null;
+        document.getElementById('play-label').textContent = t('playAnim');
+      }
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        if (boxMeshes.length === 0) return;
+        if (isPlaying) {
+          stopPlayback();
+          return;
+        }
+        isPlaying = true;
+        document.getElementById('play-label').textContent = t('pauseAnim');
+        let cur = parseInt(slider.value, 10) || 0;
+        if (cur >= boxMeshes.length) cur = 0;
+        applyStep(cur);
+        animTimer = setInterval(() => {
+          cur++;
+          if (cur > boxMeshes.length) {
+            stopPlayback();
+            return;
+          }
+          slider.value = String(cur);
+          applyStep(cur);
+        }, 120);
+      });
+
+      // ============================================================
+      // 10. KPIs, PILLS, BREAKDOWN TABLE & CSV EXPORT
+      // ============================================================
+      function renderResults() {
+        const spec = getCurrentVehicleSpec();
+        const totalCbm = cargoItems.reduce((s, it) => s + ((it.l * it.w * it.h) / 1e6) * it.qty, 0);
+        const totalWeight = cargoItems.reduce((s, it) => s + it.weight * it.qty, 0);
+
+        document.getElementById('kpi-cbm').innerHTML = `${totalCbm.toFixed(3)} <span class="text-xs font-semibold text-slate-500">m³</span>`;
+        document.getElementById('kpi-weight').innerHTML = `${Math.round(totalWeight).toLocaleString()} <span class="text-xs font-semibold text-slate-500">kg</span>`;
+
+        const vCount = packedVehicles.length;
+        document.getElementById('kpi-vehicles').textContent = vCount > 0 ? `${vCount} × ${spec.label}` : '0';
+
+        const avgVol = vCount > 0 ? packedVehicles.reduce((s, v) => s + v.volPct, 0) / vCount : 0;
+        const avgWt = vCount > 0 ? packedVehicles.reduce((s, v) => s + v.wtPct, 0) / vCount : 0;
+        document.getElementById('kpi-util').innerHTML = `${avgVol.toFixed(1)}% <span class="text-slate-400 font-medium">/</span> ${avgWt.toFixed(1)}%`;
+
+        const overEl = document.getElementById('kpi-oversized');
+        const overBanner = document.getElementById('oversized-banner');
+        overEl.textContent = String(oversizedItems.length);
+        if (oversizedItems.length > 0) {
+          overEl.className = 'text-xl sm:text-2xl font-extrabold text-amber-600 mt-1';
+          overBanner.classList.remove('hidden');
+          const names = oversizedItems.map((i) => `${i.name} (${i.l}×${i.w}×${i.h} cm)`).join(', ');
+          document.getElementById('oversized-banner-text').textContent =
+            currentLang === 'tr'
+              ? `Araç ölçülerine veya ağırlık limitine sığmayan ürünler: ${names}`
+              : `Items exceeding empty vehicle dimensions or max weight: ${names}`;
+        } else {
+          overEl.className = 'text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1';
+          overBanner.classList.add('hidden');
+        }
+
+        // Vehicle Switcher Pills
+        const pillsEl = document.getElementById('vehicle-pills');
+        pillsEl.textContent = '';
+        packedVehicles.forEach((veh, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `vehicle-pill text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-300 transition ${
+            idx === activeVehicleIdx ? 'active' : 'bg-white text-slate-700 hover:bg-slate-100'
+          }`;
+          btn.textContent = `${t('vehicleWord')} ${idx + 1} (${veh.volPct.toFixed(0)}%)`;
+          btn.addEventListener('click', () => {
+            stopPlayback();
+            activeVehicleIdx = idx;
+            renderResults();
+          });
+          pillsEl.appendChild(btn);
+        });
+
+        // Draw active vehicle
+        drawVehicle(packedVehicles[activeVehicleIdx] || null);
+
+        // Breakdown Table
+        const tbody = document.getElementById('breakdown-body');
+        tbody.textContent = '';
+        document.getElementById('breakdown-summary').textContent =
+          vCount > 0 ? `${vCount} × ${spec.label}` : '';
+
+        if (vCount === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.className = 'px-4 py-6 text-center text-slate-400';
+          td.textContent = currentLang === 'tr' ? 'Henüz hesaplanan araç yok.' : 'No packed vehicles yet.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        packedVehicles.forEach((veh, idx) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 cursor-pointer';
+          tr.addEventListener('click', () => {
+            stopPlayback();
+            activeVehicleIdx = idx;
+            renderResults();
+          });
+
+          const counts = {};
+          veh.placements.forEach((p) => {
+            counts[p.name] = (counts[p.name] || 0) + 1;
+          });
+          const summaryStr = Object.entries(counts)
+            .map(([n, c]) => `${c}× ${n}`)
+            .join(', ');
+
+          const tdVeh = document.createElement('td');
+          tdVeh.className = 'px-4 py-2.5 font-bold text-slate-900 whitespace-nowrap';
+          tdVeh.textContent = `${t('vehicleWord')} ${idx + 1}`;
+
+          const tdItems = document.createElement('td');
+          tdItems.className = 'px-4 py-2.5 text-slate-600';
+          tdItems.textContent = summaryStr;
+
+          const tdCbm = document.createElement('td');
+          tdCbm.className = 'px-4 py-2.5 text-right font-mono font-semibold';
+          tdCbm.textContent = veh.cbmUsed.toFixed(3);
+
+          const tdVol = document.createElement('td');
+          tdVol.className = 'px-4 py-2.5 text-right font-semibold text-blue-700';
+          tdVol.textContent = `${veh.volPct.toFixed(1)}%`;
+
+          const tdWt = document.createElement('td');
+          tdWt.className = 'px-4 py-2.5 text-right font-mono';
+          tdWt.textContent = Math.round(veh.weightUsed).toLocaleString();
+
+          const tdWtPct = document.createElement('td');
+          tdWtPct.className = 'px-4 py-2.5 text-right font-semibold text-slate-700';
+          tdWtPct.textContent = `${veh.wtPct.toFixed(1)}%`;
+
+          tr.appendChild(tdVeh);
+          tr.appendChild(tdItems);
+          tr.appendChild(tdCbm);
+          tr.appendChild(tdVol);
+          tr.appendChild(tdWt);
+          tr.appendChild(tdWtPct);
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Export Loading CSV
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        if (packedVehicles.length === 0) {
+          showToast(currentLang === 'tr' ? 'Dışa aktarılacak yük planı yok.' : 'No load plan to export.', 'warn');
+          return;
+        }
+        const rows = [['Vehicle', 'Order', 'Item Name', 'L(cm)', 'W(cm)', 'H(cm)', 'Weight(kg)', 'X(cm)', 'Y(cm)', 'Z(cm)', 'Stackable']];
+        packedVehicles.forEach((veh, vIdx) => {
+          veh.placements.forEach((p, idx) => {
+            rows.push([
+              `Vehicle ${vIdx + 1} (${veh.spec.label})`,
+              idx + 1,
+              `"${String(p.name).replace(/"/g, '""')}"`,
+              p.l, p.w, p.h, p.weight,
+              p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1),
+              p.stackable ? 'Yes' : 'No'
+            ]);
+          });
+        });
+
+        const csv = rows.map((r) => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'bizmathtools-load-plan.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(currentLang === 'tr' ? 'CSV indirildi.' : 'CSV exported.', 'success');
+      });
+
+      // ============================================================
+      // 11. ANIMATION LOOP & INITIAL SEED DATA
+      // ============================================================
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        updateVehicleCapBadge();
+        // Seed realistic logistics demo items so viewport looks rich immediately
+        cargoItems = [
+          { id: nextId++, name: 'Euro Pallet', l: 120, w: 80, h: 140, weight: 420, qty: 6, stackable: true, color: '#059669' },
+          { id: nextId++, name: 'Export Carton', l: 60, w: 40, h: 40, weight: 18, qty: 30, stackable: true, color: '#2563eb' },
+          { id: nextId++, name: 'Mattress 160x200', l: 200, w: 160, h: 28, weight: 38, qty: 8, stackable: true, color: '#d97706' },
+          { id: nextId++, name: 'Bed Base 90x200', l: 200, w: 90, h: 35, weight: 42, qty: 6, stackable: true, color: '#7c3aed' }
+        ];
+        renderCargoQueue();
+        packAndRender();
+        resizeViewport();
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
